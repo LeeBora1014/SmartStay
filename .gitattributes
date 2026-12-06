@@ -1,3 +1,7 @@
 /gradlew text eol=lf
 *.bat text eol=crlf
 *.jar binary
+
+# Exclude third-party libraries from GitHub language statistics
+src/main/resources/static/assets/vendor/** linguist-vendored=true
+src/main/resources/static/assets/plugins/** linguist-vendored=true
