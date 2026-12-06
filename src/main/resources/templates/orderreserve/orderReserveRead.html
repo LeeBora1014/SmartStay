@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/adminlayout}">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" href="/assets/img/hotel-solid.png">
+    <title>SmartStay</title>
+</head>
+<body>
+
+<th:block layout:fragment="content">
+    <div class="container">
+        <div class="row">
+            <h1 class="text-center fw-bold mt-3">룸서비스 주문 내역 상세보기</h1>
+            <div class="col-12 my-3">
+                <div class="card text-center">
+                    <table class="table">
+                        <thead class="table-light">
+                        <tr>
+                            <th scope="col">주문 번호</th>
+                            <th scope="col">호텔 이름</th>
+                            <th scope="col">방 이름</th>
+                            <th scope="col">주문자명</th>
+                            <th scope="col">주문일</th>
+                            <th scope="col">결제 상태</th>
+                            <th scope="col">주문 상태</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr>
+                            <td th:text="${orderReserveItemDTO.orderReserveDTO.order_id}">주문번호</td>
+                            <td th:text="${orderReserveItemDTO.roomReserveItemDTO.roomDTO.hotelDTO.hotel_name}">호텔명</td>
+                            <td th:text="${orderReserveItemDTO.roomReserveItemDTO.roomDTO.room_name}">룸명</td>
+                            <td th:text="${orderReserveItemDTO.orderReserveDTO.memberDTO.name}">주문자</td>
+                            <td th:text="${#temporals.format(orderReserveItemDTO.reg_date, 'yyyy.MM.dd HH:mm')}">주문일</td>
+                            <td th:switch="${orderReserveItemDTO.payDTO.pay_state}"> <!--결제 상태-->
+                                <span th:case="${orderReserveItemDTO.payDTO.pay_state.COMPLETE}">완료</span>
+                                <span th:case="${orderReserveItemDTO.payDTO.pay_state.CANCEL}">취소</span>
+                                <span th:case="*">오류</span> <!-- 예외 처리 -->
+                            </td>
+                            <td th:switch="${orderReserveItemDTO.orderReserveDTO.order_state}"> <!--주문 상태-->
+                                <span th:case="${orderReserveItemDTO.orderReserveDTO.order_state.ORDER}">접수</span>
+                                <span th:case="${orderReserveItemDTO.orderReserveDTO.order_state.PREPARE}">준비중</span>
+                                <span th:case="${orderReserveItemDTO.orderReserveDTO.order_state.COMPLETE}">완료</span>
+                                <span th:case="${orderReserveItemDTO.orderReserveDTO.order_state.CANCEL}">취소</span>
+                                <span th:case="*">알 수 없음</span> <!-- 예외 처리 -->
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="col-12 mb-3">
+                <div class="card text-center">
+                    <table class="table">
+                        <thead class="table-light">
+                        <tr>
+                            <th scope="col">주문자명</th>
+                            <th scope="col">전화번호</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr>
+                            <td th:text="${orderReserveItemDTO.orderReserveDTO.memberDTO.name}">주문자</td>
+                            <td th:text="${orderReserveItemDTO.orderReserveDTO.memberDTO.tel}">전화번호</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="col-12 mb-3">
+                <div class="card text-center">
+                    <table class="table">
+                        <thead class="table-light">
+                        <tr>
+                            <th scope="col">분류</th>
+                            <th scope="col">상품 이름</th>
+                            <th scope="col">수량</th>
+                            <th scope="col">금액(원)</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                            <th:block th:unless="${orderReserveItemDTO.careReserveItemDTOList.isEmpty()}">
+                                <th:block th:each="careItemDTO : ${orderReserveItemDTO.careReserveItemDTOList}">
+                                    <tr>
+                                        <td>룸케어</td>
+                                        <td th:text="${careItemDTO.careDTO.care_name}">상품명</td>
+                                        <td class="care_count" th:text="${careItemDTO.care_count}">수량</td>
+                                        <td class="care_price" th:text="${careItemDTO.careDTO.care_price}">가격</td>
+                                    </tr>
+                                </th:block>
+                            </th:block>
+                            <th:block th:unless="${orderReserveItemDTO.menuReserveItemDTOList.isEmpty()}">
+                                <th:block th:each="menuItemDTO : ${orderReserveItemDTO.menuReserveItemDTOList}">
+                                   <tr>
+                                       <td th:switch="${menuItemDTO.menuDTO.menu_sort}">
+                                           <span th:case="${menuItemDTO.menuDTO.menu_sort.KOREAN}">한식</span>
+                                           <span th:case="${menuItemDTO.menuDTO.menu_sort.CHINESE}">중식</span>
+                                           <span th:case="${menuItemDTO.menuDTO.menu_sort.JAPANESE}">일식</span>
+                                           <span th:case="${menuItemDTO.menuDTO.menu_sort.WESTERN}">양식</span>
+                                           <span th:case="${menuItemDTO.menuDTO.menu_sort.SNACK}">분식</span>
+                                           <span th:case="${menuItemDTO.menuDTO.menu_sort.DRINK}">음료</span>
+                                           <span th:case="${menuItemDTO.menuDTO.menu_sort.ETC}">기타</span>
+                                           <span th:case="*">알 수 없음</span> <!-- 예외 처리 -->
+                                       </td>
+                                       <td th:text="${menuItemDTO.menuDTO.menu_name}">상품명</td>
+                                       <td class="menu_count" th:text="${menuItemDTO.menu_count}">수량</td>
+                                       <td class="menu_count" th:text="${menuItemDTO.menuDTO.menu_price}">가격</td>
+                                   </tr>
+                                </th:block>
+                            </th:block>
+                        <tr>
+                            <td colspan="2" class="table-light">총 금액</td>
+                            <td colspan="2" class="table-light text-danger totalPrice">0원</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="col-12 mb-3">
+                <div class="card text-center">
+                    <table class="table">
+                        <thead class="table-light">
+                        <tr>
+                            <th scope="col">요청사항</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr>
+                            <td th:text="${orderReserveItemDTO.menu_request}">요청 사항</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="d-grid gap-2 col-6 mx-auto text-center mt-2">
+                <button class="btn btn-primary btn-lg" type="button" th:onclick="|location.href='@{/orderreserve/orderReserveList}'|">주문 내역 목록</button>
+            </div>
+
+        </div>
+    </div>
+
+</th:block>
+<script th:inline="javascript" layout:fragment="script">
+
+    $(document).ready(function () {
+        function calculateTotalPrice() {
+            let total = 0;
+
+            // 룸케어 가격 합산
+            $('.care_price').each(function(index) {
+                let price = parseInt($(this).text().replace(/[^0-9]/g, '')) || 0;
+                let count = parseInt($('.care_count').eq(index).text().replace(/[^0-9]/g, '')) || 0;
+                total += price * count;
+            });
+
+            // 메뉴 가격 합산
+            $('.menu_count').each(function(index) {
+                let price = parseInt($('.menu_count').eq(index).next().text().replace(/[^0-9]/g, '')) || 0;
+                let count = parseInt($(this).text().replace(/[^0-9]/g, '')) || 0;
+                total += price * count;
+            });
+
+            // 총 가격 업데이트
+            $('.totalPrice').text(total.toLocaleString() + '원');
+        }
+
+        // 문서 로드 시 총 가격 계산
+        calculateTotalPrice();
+
+
+    })
+
+</script>
+</body>
+</html>

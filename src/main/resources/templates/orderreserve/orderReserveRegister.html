@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/userlayout}">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" href="/assets/img/hotel-solid.png">
+    <title>SmartStay</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style layout:fragment="css">
+        .order-section {
+            position: sticky;
+            top: 100px;
+            bottom: 0;
+            height: auto;
+        }
+
+        .btn-xs {
+            font-size: 1rem;
+            padding: 5px 5px;
+            line-height: 1;
+        }
+
+        .menuList, .careList {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 200px; /* 부모 요소의 최소 높이 설정 */
+        }
+
+    </style>
+</head>
+
+<body>
+
+<th:block layout:fragment="content">
+
+    <form action="/pay" method="get">
+
+        <div class="container-fluid row">
+            <div class="col-9 mt-3">
+                <div class="card p-3 mt-3 mx-auto">
+                    <input type="hidden" class="hotel_num" name="hotel_num" th:value="${roomReserveItemDTO.roomDTO.hotelDTO.hotel_num}">
+                    <input type="hidden" class="roomreserveitem_num" name="roomreserveitem_num" th:value="${roomReserveItemDTO.roomreserveitem_num}">
+
+                    <h2 class="text-center fw-bold my-3" th:text="${roomReserveItemDTO.roomDTO.hotelDTO.hotel_name} + ' 룸서비스 주문'">룸 서비스 목록</h2>
+
+                    <h3 class="text-center fw-bold my-3">케어 서비스</h3>
+
+                    <div class="row m-3 row-cols-1 row-cols-md-5 g-4">
+
+                        <div class="col-md-12 d-flex justify-content-center">
+                            <div class="pagination1 d-flex"></div>
+                            <div class="pagination2 d-flex"></div>
+                        </div>
+                        <div class="col-md-12">
+                            <div class="row row-cols-1 row-cols-md-5 careList">
+
+                            </div>
+                        </div>
+                        
+                    </div>
+
+                    <h3 class="text-center fw-bold my-3">음식</h3>
+
+                    <div class="btn-group category p-3" role="group" aria-label="Vertical radio toggle button group">
+                        <input type="radio" class="btn-check" name="menu-category" id="radio-all" autocomplete="off" value="ALL" checked>
+                        <label class="btn btn-outline-danger" for="radio-all">전체</label>
+                        <input type="radio" class="btn-check" name="menu-category" id="radio-korean" autocomplete="off" value="KOREAN">
+                        <label class="btn btn-outline-danger" for="radio-korean">한식</label>
+                        <input type="radio" class="btn-check" name="menu-category" id="radio-chinese" autocomplete="off" value="CHINESE">
+                        <label class="btn btn-outline-danger" for="radio-chinese">중식</label>
+                        <input type="radio" class="btn-check" name="menu-category" id="radio-japanese" autocomplete="off" value="JAPANESE">
+                        <label class="btn btn-outline-danger" for="radio-japanese">일식</label>
+                        <input type="radio" class="btn-check" name="menu-category" id="radio-western" autocomplete="off" value="WESTERN">
+                        <label class="btn btn-outline-danger" for="radio-western">양식</label>
+                        <input type="radio" class="btn-check" name="menu-category" id="radio-snack" autocomplete="off" value="SNACK">
+                        <label class="btn btn-outline-danger" for="radio-snack">분식</label>
+                        <input type="radio" class="btn-check" name="menu-category" id="radio-drink" autocomplete="off" value="DRINK">
+                        <label class="btn btn-outline-danger" for="radio-drink">음료</label>
+                        <input type="radio" class="btn-check" name="menu-category" id="radio-etc" autocomplete="off" value="ETC" >
+                        <label class="btn btn-outline-danger" for="radio-etc">기타</label>
+                    </div>
+
+                    <div class="row m-3 row-cols-1 row-cols-md-5 g-4">
+                        <div class="col-md-12 d-flex justify-content-center">
+                            <div class="pagination3 d-flex"></div>
+                            <div class="pagination4 d-flex"></div>
+                        </div>
+                        <div class="col-md-12">
+                            <div class="row row-cols-1 row-cols-md-5 menuList">
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-3 mt-3">
+
+                <div class="card p-3 mt-3 mx-auto order-section">
+                    <h2 class="mb-3 text-center fw-bold">주문 목록</h2>
+
+                    <div class="card p-3 mb-3 orderList">
+                        <div class="row" id="orderList"></div>
+                    </div>
+
+                    <div class="form-floating mb-3">
+                        <textarea class="form-control" name="menu_request" placeholder="요청사항을 입력하세요" id="floatingTextarea" style="height: 100px"></textarea>
+                        <label for="floatingTextarea">요청사항</label>
+                    </div>
+
+                    <div class="text-center">
+                        <button class="btn btn-outline-dark btn-lg cartBtn" type="button"><i class="bi bi-cart"></i></button>
+                        <button type="submit" class="btn btn-primary payBtn">주문하기</button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </form>
+
+</th:block>
+
+<script th:inline="javascript" layout:fragment="script">
+
+    $(document).ready(function () {
+
+        let hotel_num = $(".hotel_num").val()
+        let roomreserveitem_num = $(".roomreserveitem_num").val()
+
+        let str1= "";
+        let str2= "";
+        let str3= "";
+        let str4= "";
+        let str5= "";
+        let str6= "";
+
+        let thispage = 1;
+
+        let careList = $(".careList")
+        let menuList = $(".menuList")
+
+        let pagination1 = $(".pagination1");
+        let pagination2 = $(".pagination2");
+        let pagination3 = $(".pagination3");
+        let pagination4 = $(".pagination4");
+        let menuSortMap = { "KOREAN": "한식", "CHINESE": "중식", "JAPANESE": "일식", "WESTERN": "양식", "SNACK": "분식", "DRINK": "음료", "ETC": "기타" };
+
+        let showCareMenu = function (page) {
+            str1 = "";
+            str2 = "";
+            str3 = "";
+
+            if (page == null || page == "" || page.length == 0){
+                page = 1;
+            }
+
+            $.ajax({
+                url: "/care/findCareList",
+                type: "get",
+                data: { hotel_num: hotel_num, page: page },
+                dataType: "json",
+                success : function (data) {
+                    console.log(data)
+                    thispage = data.page;
+
+                    if (data == null || data.dtoList == null || data.dtoList.length == 0) {
+
+                        str1 += `<div class="d-flex justify-content-center align-items-center w-100" style="min-height: 200px;">
+                                    <h4 class="text-center">등록된 메뉴가 없습니다.</h4>
+                                </div>`;
+                        careList.html(str1);
+                        pagination1.hide();
+                        pagination2.hide();
+
+                    } else {
+
+                        for (let i = 0; i < data.dtoList.length; i++){
+
+                            if (data.dtoList[i] != null && data.dtoList[i].imageDTOList != null && data.dtoList[i].imageDTOList.length > 0 && data.dtoList[i].imageDTOList[0].thumbnail_url != null) {
+                                str1 += `<div class="col mb-3">
+                                            <div class="card h-100">
+                                                <div class="ratio ratio-1x1">
+                                                    <img class="card-img-top" src="${data.dtoList[i].imageDTOList[0].thumbnail_url}" alt="Menu Image">
+                                                </div>
+                                                <div class="card-body text-center">
+                                                    <p><span>${data.dtoList[i].care_name}</span></p>
+                                                    <p><span>${data.dtoList[i].care_detail}</span></p>
+                                                    <p><span>${data.dtoList[i].care_price + '원'}</span></p>
+                                                </div>
+                                                 <button type="button" class="btn btn-danger orderAdd" id="care-${data.dtoList[i].care_num}" data-name="${data.dtoList[i].care_name}"
+                                                       data-id="care-${data.dtoList[i].care_num}">추가</button>
+                                            </div>
+                                    </div>`
+                            } else {
+                                str1 += `<div class="col mb-3">
+                                            <div class="card h-100">
+                                                <div class="ratio ratio-1x1">
+                                                    <img src="/img/thumb_no_img" class="card-img-top" alt="">
+                                                </div>
+                                                <div class="card-body text-center">
+                                                    <p><span>${data.dtoList[i].care_name}</span></p>
+                                                    <p><span>${data.dtoList[i].care_detail}</span></p>
+                                                    <p><span>${data.dtoList[i].care_price + '원'}</span></p>
+                                                </div>
+                                                 <button type="button" class="btn btn-danger orderAdd" id="care-${data.dtoList[i].care_num}" data-name="${data.dtoList[i].care_name}"
+                                                       data-id="care-${data.dtoList[i].care_num}">추가</button>
+                                            </div>
+                                        </a>
+                                    </div>`
+                            }
+
+                        }
+                    }
+
+                    str2 += `<a class="page-link text-center rounded-circle mx-2" href="#" data-num="${data.page - 1 <= 0 ? data.end : data.page - 1}">
+                               <i class="bi bi-chevron-left h1"></i>
+                             </a>`
+                    str3 += `<a class="page-link text-center rounded-circle mx-2" href="#" data-num="${data.page + 1 > data.end ? 1 : data.page + 1}">
+                               <i class="bi bi-chevron-right h1"></i>
+                             </a>`
+
+                    pagination1.html(str2);
+                    pagination2.html(str3);
+                    careList.html(str1);
+                    pagination1.show();
+                    pagination2.show();
+                },
+                error : function (result, error){
+                    alert("에러 발생 : " + result.responseText)
+                    alert("에러 발생 : " + error.responseText)
+                }
+            })
+
+        }
+        let showAllMenu = function (page) {
+            str4 = "";
+            str5 = "";
+            str6 = "";
+
+            if (page == null || page == "" || page.length == 0){
+                page = 1;
+            }
+
+            $.ajax({
+                url: "/menu/allMenuList",
+                type: "get",
+                data: { hotel_num: hotel_num, page: page },
+                dataType: "json",
+                success : function (data) {
+                    console.log(data)
+                    thispage = data.page;
+
+                    if (data == null || data.dtoList == null || data.dtoList.length == 0) {
+
+                        str4 += `<div class="d-flex justify-content-center align-items-center w-100" style="min-height: 200px;">
+                                    <h4 class="text-center">등록된 메뉴가 없습니다.</h4>
+                                </div>`;
+                        menuList.html(str4);
+                        pagination3.hide();
+                        pagination4.hide();
+
+                    } else {
+
+                        for (let i = 0; i < data.dtoList.length; i++){
+                            let menuSortText = menuSortMap[data.dtoList[i].menu_sort] || data.dtoList[i].menu_sort;
+
+                            if (data.dtoList[i] != null && data.dtoList[i].imageDTOList != null && data.dtoList[i].imageDTOList.length > 0 && data.dtoList[i].imageDTOList[0].thumbnail_url != null) {
+                                str4 += `<div class="col mb-3">
+                                            <div class="card h-100">
+                                                <div class="ratio ratio-1x1">
+                                                    <img class="card-img-top" src="${data.dtoList[i].imageDTOList[0].thumbnail_url}" alt="Menu Image">
+                                                </div>
+                                                <div class="card-body text-center">
+                                                    <p><span>${data.dtoList[i].menu_name}</span></p>
+                                                    <p><span>${menuSortText}</span></p>
+                                                    <p><span>${data.dtoList[i].menu_detail}</span></p>
+                                                    <p><span>${data.dtoList[i].menu_price + '원'}</span></p>
+                                                </div>
+                                                 <button type="button" class="btn btn-danger orderAdd" id="menu-${data.dtoList[i].menu_num}" data-name="${data.dtoList[i].menu_name}"
+                                                       data-id="menu-${data.dtoList[i].menu_num}">추가</button>
+                                            </div>
+                                    </div>`
+                            } else {
+                                str4 += `<div class="col mb-3">
+                                            <div class="card h-100">
+                                                <div class="ratio ratio-1x1">
+                                                    <img src="/img/thumb_no_img" class="card-img-top" alt="">
+                                                </div>
+                                                <div class="card-body text-center">
+                                                    <p><span>${data.dtoList[i].menu_name}</span></p>
+                                                    <p><span>${menuSortText}</span></p>
+                                                    <p><span>${data.dtoList[i].menu_detail}</span></p>
+                                                    <p><span>${data.dtoList[i].menu_price + '원'}</span></p>
+                                                </div>
+                                                <button type="button" class="btn btn-danger orderAdd" id="menu-${data.dtoList[i].menu_num}" data-name="${data.dtoList[i].menu_name}"
+                                                       data-id="menu-${data.dtoList[i].menu_num}">추가</button>
+                                            </div>
+                                        </a>
+                                    </div>`
+                            }
+
+                        }
+                    }
+
+                    str5 += `<a class="page-link text-center rounded-circle mx-2" href="#" data-num="${data.page - 1 <= 0 ? data.end : data.page - 1}">
+                               <i class="bi bi-chevron-left h1"></i>
+                             </a>`
+                    str6 += `<a class="page-link text-center rounded-circle mx-2" href="#" data-num="${data.page + 1 > data.end ? 1 : data.page + 1}">
+                               <i class="bi bi-chevron-right h1"></i>
+                             </a>`
+
+                    pagination3.html(str5);
+                    pagination4.html(str6);
+                    menuList.html(str4);
+                    pagination3.show();
+                    pagination4.show();
+                },
+                error : function (result, error){
+                    alert("에러 발생 : " + result.responseText)
+                    alert("에러 발생 : " + error.responseText)
+                }
+            })
+
+        }
+        let showKoreanMenu = function (page) {
+            str4 = "";
+            str5 = "";
+            str6 = "";
+
+            if (page == null || page == "" || page.length == 0){
+                page = 1;
+            }
+
+            $.ajax({
+                url: "/menu/koreanMenuList",
+                type: "get",
+                data: { hotel_num: hotel_num, page: page },
+                dataType: "json",
+                success : function (data) {
+                    console.log(data)
+                    thispage = data.page;
+
+                    if (data == null || data.dtoList == null || data.dtoList.length == 0) {
+
+                        str4 += `<div class="d-flex justify-content-center align-items-center w-100" style="min-height: 200px;">
+                                    <h4 class="text-center">등록된 메뉴가 없습니다.</h4>
+                                </div>`;
+                        menuList.html(str4);
+                        pagination3.hide();
+                        pagination4.hide();
+
+                    } else {
+
+                        for (let i = 0; i < data.dtoList.length; i++){
+                            let menuSortText = menuSortMap[data.dtoList[i].menu_sort] || data.dtoList[i].menu_sort;
+
+                            if (data.dtoList[i] != null && data.dtoList[i].imageDTOList != null && data.dtoList[i].imageDTOList.length > 0 && data.dtoList[i].imageDTOList[0].thumbnail_url != null) {
+                                str4 += `<div class="col mb-3">
+                                            <div class="card h-100">
+                                                <div class="ratio ratio-1x1">
+                                                    <img class="card-img-top" src="${data.dtoList[i].imageDTOList[0].thumbnail_url}" alt="Menu Image">
+                                                </div>
+                                                <div class="card-body text-center">
+                                                    <p><span>${data.dtoList[i].menu_name}</span></p>
+                                                    <p><span>${menuSortText}</span></p>
+                                                    <p><span>${data.dtoList[i].menu_detail}</span></p>
+                                                    <p><span>${data.dtoList[i].menu_price + '원'}</span></p>
+                                                </div>
+                                                 <button type="button" class="btn btn-danger orderAdd" id="menu-${data.dtoList[i].menu_num}" data-name="${data.dtoList[i].menu_name}"
+                                                       data-id="menu-${data.dtoList[i].menu_num}">추가</button>
+                                            </div>
+                                    </div>`
+                            } else {
+                                str4 += `<div class="col mb-3">
+                                            <div class="card h-100">
+                                                <div class="ratio ratio-1x1">
+                                                    <img src="/img/thumb_no_img" class="card-img-top" alt="">
+                                                </div>
+                                                <div class="card-body text-center">
+                                                    <p><span>${data.dtoList[i].menu_name}</span></p>
+                                                    <p><span>${menuSortText}</span></p>
+                                                    <p><span>${data.dtoList[i].menu_detail}</span></p>
+                                                    <p><span>${data.dtoList[i].menu_price + '원'}</span></p>
+                                                </div>
+                                                <button type="button" class="btn btn-danger orderAdd" id="menu-${data.dtoList[i].menu_num}" data-name="${data.dtoList[i].menu_name}"
+                                                       data-id="menu-${data.dtoList[i].menu_num}">추가</button>
+                                            </div>
+                                        </a>
+                                    </div>`
+                            }
+
+                        }
+                    }
+
+                    str5 += `<a class="page-link text-center rounded-circle mx-2" href="#" data-num="${data.page - 1 <= 0 ? data.end : data.page - 1}">
+                               <i class="bi bi-chevron-left h1"></i>
+                             </a>`
+                    str6 += `<a class="page-link text-center rounded-circle mx-2" href="#" data-num="${data.page + 1 > data.end ? 1 : data.page + 1}">
+                               <i class="bi bi-chevron-right h1"></i>
+                             </a>`
+
+                    pagination3.html(str5);
+                    pagination4.html(str6);
+                    menuList.html(str4);
+                    pagination3.show();
+                    pagination4.show();
+                },
+                error : function (result, error){
+                    alert("에러 발생 : " + result.responseText)
+                    alert("에러 발생 : " + error.responseText)
+                }
+            })
+
+        }
+        let showChineseMenu = function (page) {
+            str4 = "";
+            str5 = "";
+            str6 = "";
+
+            if (page == null || page == "" || page.length == 0){
+                page = 1;
+            }
+
+            $.ajax({
+                url: "/menu/chineseMenuList",
+                type: "get",
+                data: { hotel_num: hotel_num, page: page },
+                dataType: "json",
+                success : function (data) {
+                    console.log(data)
+                    thispage = data.page;
+
+                    if (data == null || data.dtoList == null || data.dtoList.length == 0) {
+
+                        str4 += `<div class="d-flex justify-content-center align-items-center w-100" style="min-height: 200px;">
+                                    <h4 class="text-center">등록된 메뉴가 없습니다.</h4>
+                                </div>`;
+                        menuList.html(str4);
+                        pagination3.hide();
+                        pagination4.hide();
+
+                    } else {
+
+                        for (let i = 0; i < data.dtoList.length; i++){
+                            let menuSortText = menuSortMap[data.dtoList[i].menu_sort] || data.dtoList[i].menu_sort;
+
+                            if (data.dtoList[i] != null && data.dtoList[i].imageDTOList != null && data.dtoList[i].imageDTOList.length > 0 && data.dtoList[i].imageDTOList[0].thumbnail_url != null) {
+                                str4 += `<div class="col mb-3">
+                                            <div class="card h-100">
+                                                <div class="ratio ratio-1x1">
+                                                    <img class="card-img-top" src="${data.dtoList[i].imageDTOList[0].thumbnail_url}" alt="Menu Image">
+                                                </div>
+                                                <div class="card-body text-center">
+                                                    <p><span>${data.dtoList[i].menu_name}</span></p>
+                                                    <p><span>${menuSortText}</span></p>
+                                                    <p><span>${data.dtoList[i].menu_detail}</span></p>
+                                                    <p><span>${data.dtoList[i].menu_price + '원'}</span></p>
+                                                </div>
+                                                 <button type="button" class="btn btn-danger orderAdd" id="menu-${data.dtoList[i].menu_num}" data-name="${data.dtoList[i].menu_name}"
+                                                       data-id="menu-${data.dtoList[i].menu_num}">추가</button>
+                                            </div>
+                                    </div>`
+                            } else {
+                                str4 += `<div class="col mb-3">
+                                            <div class="card h-100">
+                                                <div class="ratio ratio-1x1">
+                                                    <img src="/img/thumb_no_img" class="card-img-top" alt="">
+                                                </div>
+                                                <div class="card-body text-center">
+                                                    <p><span>${data.dtoList[i].menu_name}</span></p>
+                                                    <p><span>${menuSortText}</span></p>
+                                                    <p><span>${data.dtoList[i].menu_detail}</span></p>
+                                                    <p><span>${data.dtoList[i].menu_price + '원'}</span></p>
+                                                </div>
+                                                <button type="button" class="btn btn-danger orderAdd" id="menu-${data.dtoList[i].menu_num}" data-name="${data.dtoList[i].menu_name}"
+                                                       data-id="menu-${data.dtoList[i].menu_num}">추가</button>
+                                            </div>
+                                        </a>
+                                    </div>`
+                            }
+
+                        }
+                    }
+
+                    str5 += `<a class="page-link text-center rounded-circle mx-2" href="#" data-num="${data.page - 1 <= 0 ? data.end : data.page - 1}">
+                               <i class="bi bi-chevron-left h1"></i>
+                             </a>`
+                    str6 += `<a class="page-link text-center rounded-circle mx-2" href="#" data-num="${data.page + 1 > data.end ? 1 : data.page + 1}">
+                               <i class="bi bi-chevron-right h1"></i>
+                             </a>`
+
+                    pagination3.html(str5);
+                    pagination4.html(str6);
+                    menuList.html(str4);
+                    pagination3.css("display", "flex");
+                    pagination4.css("display", "flex");
+                },
+                error : function (result, error){
+                    alert("에러 발생 : " + result.responseText)
+                    alert("에러 발생 : " + error.responseText)
+                }
+            })
+
+        }
+        let showJapaneseMenu = function (page) {
+            str4 = "";
+            str5 = "";
+            str6 = "";
+
+            if (page == null || page == "" || page.length == 0){
+                page = 1;
+            }
+
+            $.ajax({
+                url: "/menu/japaneseMenuList",
+                type: "get",
+                data: { hotel_num: hotel_num, page: page },
+                dataType: "json",
+                success : function (data) {
+                    console.log(data)
+                    thispage = data.page;
+
+                    console.log("pagination3: ", pagination3);
+                    console.log("pagination4: ", pagination4);
+
+                    if (data == null || data.dtoList == null || data.dtoList.length == 0) {
+
+                        str4 += `<div class="d-flex justify-content-center align-items-center w-100" style="min-height: 200px;">
+                                    <h4 class="text-center">등록된 메뉴가 없습니다.</h4>
+                                </div>`;
+
+                        menuList.html(str4);
+                        pagination3.css("display", "none");
+                        pagination4.css("display", "none");
+
+                    } else {
+
+                        for (let i = 0; i < data.dtoList.length; i++){
+                            let menuSortText = menuSortMap[data.dtoList[i].menu_sort] || data.dtoList[i].menu_sort;
+
+                            if (data.dtoList[i] != null && data.dtoList[i].imageDTOList != null && data.dtoList[i].imageDTOList.length > 0 && data.dtoList[i].imageDTOList[0].thumbnail_url != null) {
+                                str4 += `<div class="col mb-3">
+                                            <div class="card h-100">
+                                                <div class="ratio ratio-1x1">
+                                                    <img class="card-img-top" src="${data.dtoList[i].imageDTOList[0].thumbnail_url}" alt="Menu Image">
+                                                </div>
+                                                <div class="card-body text-center">
+                                                    <p><span>${data.dtoList[i].menu_name}</span></p>
+                                                    <p><span>${menuSortText}</span></p>
+                                                    <p><span>${data.dtoList[i].menu_detail}</span></p>
+                                                    <p><span>${data.dtoList[i].menu_price + '원'}</span></p>
+                                                </div>
+                                                 <button type="button" class="btn btn-danger orderAdd" id="menu-${data.dtoList[i].menu_num}" data-name="${data.dtoList[i].menu_name}"
+                                                       data-id="menu-${data.dtoList[i].menu_num}">추가</button>
+                                            </div>
+                                    </div>`
+                            } else {
+                                str4 += `<div class="col mb-3">
+                                            <div class="card h-100">
+                                                <div class="ratio ratio-1x1">
+                                                    <img src="/img/thumb_no_img" class="card-img-top" alt="">
+                                                </div>
+                                                <div class="card-body text-center">
+                                                    <p><span>${data.dtoList[i].menu_name}</span></p>
+                                                    <p><span>${menuSortText}</span></p>
+                                                    <p><span>${data.dtoList[i].menu_detail}</span></p>
+                                                    <p><span>${data.dtoList[i].menu_price + '원'}</span></p>
+                                                </div>
+                                                <button type="button" class="btn btn-danger orderAdd" id="menu-${data.dtoList[i].menu_num}" data-name="${data.dtoList[i].menu_name}"
+                                                       data-id="menu-${data.dtoList[i].menu_num}">추가</button>
+                                            </div>
+                                        </a>
+                                    </div>`
+                            }
+
+                        }
+                    }
+
+                    str5 += `<a class="page-link text-center rounded-circle mx-2" href="#" data-num="${data.page - 1 <= 0 ? data.end : data.page - 1}">
+                               <i class="bi bi-chevron-left h1"></i>
+                             </a>`
+                    str6 += `<a class="page-link text-center rounded-circle mx-2" href="#" data-num="${data.page + 1 > data.end ? 1 : data.page + 1}">
+                               <i class="bi bi-chevron-right h1"></i>
+                             </a>`
+
+                    pagination3.html(str5);
+                    pagination4.html(str6);
+                    menuList.html(str4);
+                    pagination3.show();
+                    pagination4.show();
+                },
+                error : function (result, error){
+                    alert("에러 발생 : " + result.responseText)
+                    alert("에러 발생 : " + error.responseText)
+                }
+            })
+
+        }
+        let showWesternMenu = function (page) {
+            str4 = "";
+            str5 = "";
+            str6 = "";
+
+            if (page == null || page == "" || page.length == 0){
+                page = 1;
+            }
+
+            $.ajax({
+                url: "/menu/westernMenuList",
+                type: "get",
+                data: { hotel_num: hotel_num, page: page },
+                dataType: "json",
+                success : function (data) {
+                    console.log(data)
+                    thispage = data.page;
+
+                    if (data == null || data.dtoList == null || data.dtoList.length == 0) {
+
+                        str4 += `<div class="d-flex justify-content-center align-items-center w-100" style="min-height: 200px;">
+                                    <h4 class="text-center">등록된 메뉴가 없습니다.</h4>
+                                </div>`;
+                        menuList.html(str4);
+
+                        return;
+                    } else {
+
+                        for (let i = 0; i < data.dtoList.length; i++){
+                            let menuSortText = menuSortMap[data.dtoList[i].menu_sort] || data.dtoList[i].menu_sort;
+
+                            if (data.dtoList[i] != null && data.dtoList[i].imageDTOList != null && data.dtoList[i].imageDTOList.length > 0 && data.dtoList[i].imageDTOList[0].thumbnail_url != null) {
+                                str4 += `<div class="col mb-3">
+                                            <div class="card h-100">
+                                                <div class="ratio ratio-1x1">
+                                                    <img class="card-img-top" src="${data.dtoList[i].imageDTOList[0].thumbnail_url}" alt="Menu Image">
+                                                </div>
+                                                <div class="card-body text-center">
+                                                    <p><span>${data.dtoList[i].menu_name}</span></p>
+                                                    <p><span>${menuSortText}</span></p>
+                                                    <p><span>${data.dtoList[i].menu_detail}</span></p>
+                                                    <p><span>${data.dtoList[i].menu_price + '원'}</span></p>
+                                                </div>
+                                                 <button type="button" class="btn btn-danger orderAdd" id="menu-${data.dtoList[i].menu_num}" data-name="${data.dtoList[i].menu_name}"
+                                                       data-id="menu-${data.dtoList[i].menu_num}">추가</button>
+                                            </div>
+                                    </div>`
+                            } else {
+                                str4 += `<div class="col mb-3">
+                                            <div class="card h-100">
+                                                <div class="ratio ratio-1x1">
+                                                    <img src="/img/thumb_no_img" class="card-img-top" alt="">
+                                                </div>
+                                                <div class="card-body text-center">
+                                                    <p><span>${data.dtoList[i].menu_name}</span></p>
+                                                    <p><span>${menuSortText}</span></p>
+                                                    <p><span>${data.dtoList[i].menu_detail}</span></p>
+                                                    <p><span>${data.dtoList[i].menu_price + '원'}</span></p>
+                                                </div>
+                                                <button type="button" class="btn btn-danger orderAdd" id="menu-${data.dtoList[i].menu_num}" data-name="${data.dtoList[i].menu_name}"
+                                                       data-id="menu-${data.dtoList[i].menu_num}">추가</button>
+                                            </div>
+                                        </a>
+                                    </div>`
+                            }
+
+                        }
+                    }
+
+                    str5 += `<a class="page-link text-center rounded-circle mx-2" href="#" data-num="${data.page - 1 <= 0 ? data.end : data.page - 1}">
+                               <i class="bi bi-chevron-left h1"></i>
+                             </a>`
+                    str6 += `<a class="page-link text-center rounded-circle mx-2" href="#" data-num="${data.page + 1 > data.end ? 1 : data.page + 1}">
+                               <i class="bi bi-chevron-right h1"></i>
+                             </a>`
+
+                    pagination3.html(str5);
+                    pagination4.html(str6);
+                    menuList.html(str4);
+
+                },
+                error : function (result, error){
+                    alert("에러 발생 : " + result.responseText)
+                    alert("에러 발생 : " + error.responseText)
+                }
+            })
+
+        }
+        let showSnackMenu = function (page) {
+            str4 = "";
+            str5 = "";
+            str6 = "";
+
+            if (page == null || page == "" || page.length == 0){
+                page = 1;
+            }
+
+            $.ajax({
+                url: "/menu/snackMenuList",
+                type: "get",
+                data: { hotel_num: hotel_num, page: page },
+                dataType: "json",
+                success : function (data) {
+                    console.log(data)
+                    thispage = data.page;
+
+                    if (data == null || data.dtoList == null || data.dtoList.length == 0) {
+
+                        str4 += `<div class="d-flex justify-content-center align-items-center w-100" style="min-height: 200px;">
+                                    <h4 class="text-center">등록된 메뉴가 없습니다.</h4>
+                                </div>`;
+                        menuList.html(str4);
+                        return;
+
+                    } else {
+
+                        for (let i = 0; i < data.dtoList.length; i++){
+                            let menuSortText = menuSortMap[data.dtoList[i].menu_sort] || data.dtoList[i].menu_sort;
+
+                            if (data.dtoList[i] != null && data.dtoList[i].imageDTOList != null && data.dtoList[i].imageDTOList.length > 0 && data.dtoList[i].imageDTOList[0].thumbnail_url != null) {
+                                str4 += `<div class="col mb-3">
+                                            <div class="card h-100">
+                                                <div class="ratio ratio-1x1">
+                                                    <img class="card-img-top" src="${data.dtoList[i].imageDTOList[0].thumbnail_url}" alt="Menu Image">
+                                                </div>
+                                                <div class="card-body text-center">
+                                                    <p><span>${data.dtoList[i].menu_name}</span></p>
+                                                    <p><span>${menuSortText}</span></p>
+                                                    <p><span>${data.dtoList[i].menu_detail}</span></p>
+                                                    <p><span>${data.dtoList[i].menu_price + '원'}</span></p>
+                                                </div>
+                                                 <button type="button" class="btn btn-danger orderAdd" id="menu-${data.dtoList[i].menu_num}" data-name="${data.dtoList[i].menu_name}"
+                                                       data-id="menu-${data.dtoList[i].menu_num}">추가</button>
+                                            </div>
+                                    </div>`
+                            } else {
+                                str4 += `<div class="col mb-3">
+                                            <div class="card h-100">
+                                                <div class="ratio ratio-1x1">
+                                                    <img src="/img/thumb_no_img" class="card-img-top" alt="">
+                                                </div>
+                                                <div class="card-body text-center">
+                                                    <p><span>${data.dtoList[i].menu_name}</span></p>
+                                                    <p><span>${menuSortText}</span></p>
+                                                    <p><span>${data.dtoList[i].menu_detail}</span></p>
+                                                    <p><span>${data.dtoList[i].menu_price + '원'}</span></p>
+                                                </div>
+                                                <button type="button" class="btn btn-danger orderAdd" id="menu-${data.dtoList[i].menu_num}" data-name="${data.dtoList[i].menu_name}"
+                                                       data-id="menu-${data.dtoList[i].menu_num}">추가</button>
+                                            </div>
+                                        </a>
+                                    </div>`
+                            }
+
+                        }
+                    }
+
+                    str5 += `<a class="page-link text-center rounded-circle mx-2" href="#" data-num="${data.page - 1 <= 0 ? data.end : data.page - 1}">
+                               <i class="bi bi-chevron-left h1"></i>
+                             </a>`
+                    str6 += `<a class="page-link text-center rounded-circle mx-2" href="#" data-num="${data.page + 1 > data.end ? 1 : data.page + 1}">
+                               <i class="bi bi-chevron-right h1"></i>
+                             </a>`
+
+                    pagination3.html(str5);
+                    pagination4.html(str6);
+                    menuList.html(str4);
+
+                },
+                error : function (result, error){
+                    alert("에러 발생 : " + result.responseText)
+                    alert("에러 발생 : " + error.responseText)
+                }
+            })
+
+        }
+        let showDrinkMenu = function (page) {
+            str4 = "";
+            str5 = "";
+            str6 = "";
+
+            if (page == null || page == "" || page.length == 0){
+                page = 1;
+            }
+
+            $.ajax({
+                url: "/menu/drinkMenuList",
+                type: "get",
+                data: { hotel_num: hotel_num, page: page },
+                dataType: "json",
+                success : function (data) {
+                    console.log(data)
+                    thispage = data.page;
+
+                    if (data == null || data.dtoList == null || data.dtoList.length == 0) {
+
+                        str4 += `<div class="d-flex justify-content-center align-items-center w-100" style="min-height: 200px;">
+                                    <h4 class="text-center">등록된 메뉴가 없습니다.</h4>
+                                </div>`;
+                        menuList.html(str4);
+                        return;
+
+                    } else {
+
+                        for (let i = 0; i < data.dtoList.length; i++){
+                            let menuSortText = menuSortMap[data.dtoList[i].menu_sort] || data.dtoList[i].menu_sort;
+
+                            if (data.dtoList[i] != null && data.dtoList[i].imageDTOList != null && data.dtoList[i].imageDTOList.length > 0 && data.dtoList[i].imageDTOList[0].thumbnail_url != null) {
+                                str4 += `<div class="col mb-3">
+                                            <div class="card h-100">
+                                                <div class="ratio ratio-1x1">
+                                                    <img class="card-img-top" src="${data.dtoList[i].imageDTOList[0].thumbnail_url}" alt="Menu Image">
+                                                </div>
+                                                <div class="card-body text-center">
+                                                    <p><span>${data.dtoList[i].menu_name}</span></p>
+                                                    <p><span>${menuSortText}</span></p>
+                                                    <p><span>${data.dtoList[i].menu_detail}</span></p>
+                                                    <p><span>${data.dtoList[i].menu_price + '원'}</span></p>
+                                                </div>
+                                                 <button type="button" class="btn btn-danger orderAdd" id="menu-${data.dtoList[i].menu_num}" data-name="${data.dtoList[i].menu_name}"
+                                                       data-id="menu-${data.dtoList[i].menu_num}">추가</button>
+                                            </div>
+                                    </div>`
+                            } else {
+                                str4 += `<div class="col mb-3">
+                                            <div class="card h-100">
+                                                <div class="ratio ratio-1x1">
+                                                    <img src="/img/thumb_no_img" class="card-img-top" alt="">
+                                                </div>
+                                                <div class="card-body text-center">
+                                                    <p><span>${data.dtoList[i].menu_name}</span></p>
+                                                    <p><span>${menuSortText}</span></p>
+                                                    <p><span>${data.dtoList[i].menu_detail}</span></p>
+                                                    <p><span>${data.dtoList[i].menu_price + '원'}</span></p>
+                                                </div>
+                                                <button type="button" class="btn btn-danger orderAdd" id="menu-${data.dtoList[i].menu_num}" data-name="${data.dtoList[i].menu_name}"
+                                                       data-id="menu-${data.dtoList[i].menu_num}">추가</button>
+                                            </div>
+                                        </a>
+                                    </div>`
+                            }
+
+                        }
+                    }
+
+                    str5 += `<a class="page-link text-center rounded-circle mx-2" href="#" data-num="${data.page - 1 <= 0 ? data.end : data.page - 1}">
+                               <i class="bi bi-chevron-left h1"></i>
+                             </a>`
+                    str6 += `<a class="page-link text-center rounded-circle mx-2" href="#" data-num="${data.page + 1 > data.end ? 1 : data.page + 1}">
+                               <i class="bi bi-chevron-right h1"></i>
+                             </a>`
+
+                    pagination3.html(str5);
+                    pagination4.html(str6);
+                    menuList.html(str4);
+
+                },
+                error : function (result, error){
+                    alert("에러 발생 : " + result.responseText)
+                    alert("에러 발생 : " + error.responseText)
+                }
+            })
+
+        }
+        let showEtcMenu = function (page) {
+            str4 = "";
+            str5 = "";
+            str6 = "";
+
+            if (page == null || page == "" || page.length == 0){
+                page = 1;
+            }
+
+            $.ajax({
+                url: "/menu/etcMenuList",
+                type: "get",
+                data: { hotel_num: hotel_num, page: page },
+                dataType: "json",
+                success : function (data) {
+                    console.log(data)
+                    thispage = data.page;
+
+                    if (data == null || data.dtoList == null || data.dtoList.length == 0) {
+
+                        str4 += `<div class="d-flex justify-content-center align-items-center w-100" style="min-height: 200px;">
+                                    <h4 class="text-center">등록된 메뉴가 없습니다.</h4>
+                                </div>`;
+                        menuList.html(str4);
+                        return;
+
+                    } else {
+
+                        for (let i = 0; i < data.dtoList.length; i++){
+                            let menuSortText = menuSortMap[data.dtoList[i].menu_sort] || data.dtoList[i].menu_sort;
+
+                            if (data.dtoList[i] != null && data.dtoList[i].imageDTOList != null && data.dtoList[i].imageDTOList.length > 0 && data.dtoList[i].imageDTOList[0].thumbnail_url != null) {
+                                str4 += `<div class="col mb-3">
+                                            <div class="card h-100">
+                                                <div class="ratio ratio-1x1">
+                                                    <img class="card-img-top" src="${data.dtoList[i].imageDTOList[0].thumbnail_url}" alt="Menu Image">
+                                                </div>
+                                                <div class="card-body text-center">
+                                                    <p><span>${data.dtoList[i].menu_name}</span></p>
+                                                    <p><span>${menuSortText}</span></p>
+                                                    <p><span>${data.dtoList[i].menu_detail}</span></p>
+                                                    <p><span>${data.dtoList[i].menu_price + '원'}</span></p>
+                                                </div>
+                                                 <button type="button" class="btn btn-danger orderAdd" id="menu-${data.dtoList[i].menu_num}" data-name="${data.dtoList[i].menu_name}"
+                                                       data-id="menu-${data.dtoList[i].menu_num}">추가</button>
+                                            </div>
+                                    </div>`
+                            } else {
+                                str4 += `<div class="col mb-3">
+                                            <div class="card h-100">
+                                                <div class="ratio ratio-1x1">
+                                                    <img src="/img/thumb_no_img" class="card-img-top" alt="">
+                                                </div>
+                                                <div class="card-body text-center">
+                                                    <p><span>${data.dtoList[i].menu_name}</span></p>
+                                                    <p><span>${menuSortText}</span></p>
+                                                    <p><span>${data.dtoList[i].menu_detail}</span></p>
+                                                    <p><span>${data.dtoList[i].menu_price + '원'}</span></p>
+                                                </div>
+                                                <button type="button" class="btn btn-danger orderAdd" id="menu-${data.dtoList[i].menu_num}" data-name="${data.dtoList[i].menu_name}"
+                                                       data-id="menu-${data.dtoList[i].menu_num}">추가</button>
+                                            </div>
+                                        </a>
+                                    </div>`
+                            }
+
+                        }
+                    }
+
+                    str5 += `<a class="page-link text-center rounded-circle mx-2" href="#" data-num="${data.page - 1 <= 0 ? data.end : data.page - 1}">
+                               <i class="bi bi-chevron-left h1"></i>
+                             </a>`
+                    str6 += `<a class="page-link text-center rounded-circle mx-2" href="#" data-num="${data.page + 1 > data.end ? 1 : data.page + 1}">
+                               <i class="bi bi-chevron-right h1"></i>
+                             </a>`
+
+                    pagination3.html(str5);
+                    pagination4.html(str6);
+                    menuList.html(str4);
+
+                },
+                error : function (result, error){
+                    alert("에러 발생 : " + result.responseText)
+                    alert("에러 발생 : " + error.responseText)
+                }
+            })
+
+        }
+
+        pagination1.on("click", "a", function (e) {
+            e.preventDefault();
+            let dataNum = $(this).data("num");
+            showAllMenu(dataNum);
+        })
+        pagination2.on("click", "a", function (e) {
+            e.preventDefault();
+            let dataNum = $(this).data("num");
+            showAllMenu(dataNum);
+        })
+        pagination3.on("click", "a", function (e) {
+            e.preventDefault();
+            let dataNum = $(this).data("num");
+            showAllMenu(dataNum);
+        })
+        pagination4.on("click", "a", function (e) {
+            e.preventDefault();
+            let dataNum = $(this).data("num");
+            showAllMenu(dataNum);
+        })
+
+        let orderListCard = $(".orderList");
+        let orderList = $("#orderList");
+
+        orderList.empty();
+        orderListCard.hide(); // 초기에는 숨김
+
+        // 라디오 버튼 클릭 시 해당하는 함수 실행
+        $("input[name='menu-category']").on("change", function () {
+            let selectedCategory = $(this).val();
+
+            switch (selectedCategory) {
+                case "ALL":
+                    showAllMenu(1);
+                    break;
+                case "KOREAN":
+                    showKoreanMenu(1);
+                    break;
+                case "CHINESE":
+                    showChineseMenu(1);
+                    break;
+                case "JAPANESE":
+                    showJapaneseMenu(1);
+                    break;
+                case "WESTERN":
+                    showWesternMenu(1);
+                    break;
+                case "SNACK":
+                    showSnackMenu(1);
+                    break;
+                case "DRINK":
+                    showDrinkMenu(1);
+                    break;
+                case "ETC":
+                    showEtcMenu(1);
+                    break;
+            }
+        });
+
+        //목록 추가 버튼
+        $(document).on("click", ".orderAdd", function () {
+            console.log(this)
+            let itemName = $(this).data("name");
+            let itemId = $(this).data("id");
+
+            let existingItem = orderList.find(`div[data-id='${itemId}']`);
+            if (existingItem.length > 0) {
+                let qtyInput = existingItem.find("input[type='number']");
+                qtyInput.val(parseInt(qtyInput.val()) + 1);
+            } else {
+                let orderItem = `<div class="col-12 mb-1 text-center" data-id="${itemId}">
+                                    ${itemName}
+                                    <input type='number' class="count" value='1' min='1' style='width:50px;'> 개
+                                    <button type='button' class="btn btn-outline-danger btn-xs removeBtn"><i class="bi bi-x-lg"></i></button>
+                                 </div>`;
+                orderList.append(orderItem);
+                orderListCard.show();
+            }
+        });
+
+        //목록 삭제 버튼
+        $(document).on("click", ".removeBtn", function () {
+            $(this).closest('div').remove();
+            if (orderList.children().length === 0) {
+                orderListCard.hide();
+            }
+        });
+
+        //장바구니 추가 AJAX 요청
+        $(document).on("click", ".cartBtn", function () {
+            let request = $("#floatingTextarea").val();
+            if (request === "") {
+                request = "없음";
+            }
+
+            if (!roomreserveitem_num) {
+                alert("예약된 룸 정보가 없습니다.");
+                return;
+            }
+
+            let orderItemDTO = {
+                roomreserveitem_num: roomreserveitem_num,
+                menu_request: request,
+                menuItemDTOList: [],
+                careItemDTOList: []
+            };
+
+            $("#orderList .col-12").each(function () {
+                let itemId = $(this).data("id");
+                let count = parseInt($(this).find(".count").val());
+
+                if (itemId.startsWith("menu-")) {
+                    orderItemDTO.menuItemDTOList.push({ menuDTO: { menu_num: parseInt(itemId.replace("menu-", "")) }, menu_count: count });
+                } else if (itemId.startsWith("care-")) {
+                    orderItemDTO.careItemDTOList.push({ careDTO: { care_num: parseInt(itemId.replace("care-", "")) }, care_count: count });
+                }
+            });
+
+            if (orderItemDTO.menuItemDTOList.length === 0 && orderItemDTO.careItemDTOList.length === 0) {
+                alert("장바구니에 추가할 항목이 없습니다.");
+                return;
+            }
+
+            console.log(orderItemDTO)
+
+            $.ajax({
+                type: "POST",
+                url: "/cart/cartOrderReserveRegister",
+                contentType: "application/json; charset=utf-8",
+                data: JSON.stringify(orderItemDTO),
+                success: function (response) {
+                    alert("장바구니에 추가되었습니다.");
+                    location.href="/cart/cartList";
+                },
+                error: function (error) {
+                    console.log(error.responseText)
+                    alert("장바구니 추가 실패: " + error.responseText);
+                }
+            });
+        });
+
+        $(".payBtn").on("click", function (e) {
+            e.preventDefault(); // 기본 제출 이벤트 방지
+
+            let request = $("#floatingTextarea").val();
+            if (request === "") {
+                request = "없음";
+            }
+
+            if (!roomreserveitem_num) {
+                alert("예약된 룸 정보가 없습니다.");
+                return;
+            }
+
+            let orderItemDTO = {
+                roomreserveitem_num: roomreserveitem_num,
+                menu_request: request,
+                menuItemDTOList: [],
+                careItemDTOList: []
+            };
+
+            $("#orderList .col-12").each(function () {
+                let itemId = $(this).data("id");
+                let count = parseInt($(this).find(".count").val());
+
+                if (itemId.startsWith("menu-")) {
+                    orderItemDTO.menuItemDTOList.push({ menuDTO: { menu_num: parseInt(itemId.replace("menu-", "")) }, menu_count: count });
+                } else if (itemId.startsWith("care-")) {
+                    orderItemDTO.careItemDTOList.push({ careDTO: { care_num: parseInt(itemId.replace("care-", "")) }, care_count: count });
+                }
+            });
+
+            if (orderItemDTO.menuItemDTOList.length === 0 && orderItemDTO.careItemDTOList.length === 0) {
+                alert("결제할 상품이 없습니다.");
+                return;
+            }
+
+            let orderItemDTOJSON = encodeURIComponent(JSON.stringify(orderItemDTO));
+
+            window.location.href = "/pay?orderItemDTO=" + orderItemDTOJSON;
+
+        });
+
+        showCareMenu(1);
+        showAllMenu(1);
+    });
+
+    </script>
+</body>
+</html>

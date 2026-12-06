@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/userlayout}">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" href="/assets/img/hotel-solid.png">
+    <title>SmartStay</title>
+</head>
+<body>
+<th:block layout:fragment="content">
+    <h1 class="text-center mb-3 mt-5">문의사항 등록</h1>
+    <form action="/qna/qnaRegister" method="post" th:object="${qnaDTO}">
+
+        <div class="row">
+            <div class="col-6 offset-3">
+                <div class="row">
+                    <div class="col-12">
+                        <div class="mb-3">
+                            <label for="writer" class="form-label">작성자</label>
+                            <input type="text" class="form-control" th:field="*{writer}" th:value="${username}" required id="writer" readonly>
+                            <p th:if="${#fields.hasErrors('writer')}" th:errors="*{writer}" class="fieldError"></p>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="mb-3">
+                            <label for="title" class="form-label">제목</label>
+                            <input type="text" class="form-control" th:field="*{title}" id="title" required>
+                            <p th:if="${#fields.hasErrors('title')}" th:errors="*{title}" class="fieldError"></p>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="mb-3">
+                            <label for="content" class="form-label">내용</label>
+                            <textarea th:field="*{content}" min="0" name="content" class="form-control" id="content" rows="3" required></textarea>
+                            <p th:if="${#fields.hasErrors('content')}" th:errors="*{content}" class="fieldError"></p>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="mb-3">
+                            <label for="hotel" class="form-label">문의 호텔</label>
+                            <select name="hotel_num" id="hotel" class="form-select hotelselect" required>
+                                <option value=""> --- 호텔 선택 --- </option>
+                                <th:block th:each="hotel : ${hotelDTOList}">
+                                    <option th:value="${hotel.hotel_num}" th:text="${hotel.hotel_name}"></option>
+                                </th:block>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-primary" style="float:right; margin-left: 10px;">등록</button>
+                        <button type="button" class="btn btn-dark listBnt" style="float:right; margin-right: 10px;">목록</button>
+                        <script>
+                            $(".listBnt").on("click", function () {
+                                location.href = "/qna/qnaList";
+                            })
+
+                            $("form").on("submit", function(event) {
+                                if (!confirm("등록하시겠습니까?")) {
+                                    event.preventDefault();
+                                }
+                            })
+
+                            document.querySelector("form").addEventListener("submit", function(event) {
+                                const hotelSelect = document.getElementById("hotel").value;
+                                if (!hotelSelect) {
+                                    alert("호텔을 선택해주세요!");
+                                    event.preventDefault();
+                                }
+                            });
+                        </script>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</th:block>
+</body>
+</html>

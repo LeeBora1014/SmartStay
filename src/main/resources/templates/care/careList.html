@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/adminlayout}">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" href="/assets/img/hotel-solid.png">
+    <title>SmartStay</title>
+    <style layout:fragment="css">
+        #input-group-search .form-select {
+            font-size: 18px !important;
+            height: 45px;
+            padding: 8px 40px 8px 12px;
+            background-color: #f8f9fa;
+            color: black;
+            border: none;
+            position: relative;
+            appearance: none;
+            -webkit-appearance: none;
+            background-position: right 12px center;
+        }
+        .form-control {
+            font-size: 18px;
+            height: 45px;
+            padding: 8px 12px;
+            border: none;
+            flex: 3;
+        }
+        .input-group {
+            position: relative;
+        }
+        .form-select option {
+            white-space: nowrap;
+        }
+    </style>
+</head>
+<body>
+
+<th:block layout:fragment="content">
+    <div class="row mt-5">
+        <div class="row">
+            <div class="col-12">
+                <div class="mb-3 text-center fw-bold">
+                    <h1 th:text="${hotel_name} + ' 룸 케어 목록'"></h1>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mr-6 text-end">
+        <button type="button" onclick="location.href='/care/careRegister'" class="btn btn-dark">룸 케어 등록</button>
+    </div>
+
+    <nav class="navbar" id="navbar">
+        <div class="navbar-right">
+            <div class="search-form">
+                <form action="/care/careList" method="get" onsubmit="saveSearchQuery()">
+                    <div class="input-group" id="input-group-search">
+                        <select class="form-select" name="searchType">
+                            <option value="keyword" th:selected="${searchType == 'keyword'}">전체</option>
+                            <option value="careName" th:selected="${searchType == 'careName'}">케어 이름</option>
+                            <option value="careDetail" th:selected="${searchType == 'careDetail'}">케어 상세</option>
+                        </select>
+                        <input type="text" name="searchKeyword" class="form-control" placeholder="검색어를 입력하세요" th:value="${searchKeyword}">
+                        <input type="hidden" name="sortField" th:value="${sortField}">
+                        <input type="hidden" name="sortDir" th:value="${sortDir}">
+                        <div class="input-group-append">
+                            <button type="submit" title="Search"><i class="bi bi-search"></i></button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </nav>
+    <div th:if="${isSearch}">
+        <h3 class="text-center mt-3 mb-3">검색 결과</h3>
+        <div class="row mt-3">
+            <div class="col">
+                <table class="table table-striped table-hover">
+                    <thead>
+                    <tr class="text-center text-black fw-bold">
+                        <td>룸 케어 번호</td>
+                        <td>룸 케어 이름</td>
+                        <td>룸 케어 상세</td>
+                        <td>
+                            <a th:href="@{/care/careList(page=1, size=${pageResponseDTO.size}, sortField='care_price', sortDir=${sortDir == 'asc' ? 'desc' : 'asc'}, searchType=${searchType}, searchKeyword=${searchKeyword})}">
+                                룸 케어 가격
+                                <span th:if="${sortField == 'care_price'}" th:text="${sortDir == 'asc' ? '▲' : '▼'}"></span>
+                            </a>
+                        </td>
+                        <td>수정</td>
+                        <td>삭제</td>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${pageResponseDTO == null or pageResponseDTO.dtoList == null or #lists.isEmpty(pageResponseDTO.dtoList)}" class="text-center">
+                        <td colspan="11">검색 결과가 없습니다.</td>
+                    </tr>
+                    <tr th:if="${pageResponseDTO != null}" th:each="care : ${pageResponseDTO.dtoList}" class="text-center">
+                        <td th:text="${care.care_num}"></td>
+                        <td>
+                            <a th:href="@{/care/careRead(care_num=${care.care_num})}">
+                                [[${care.care_name}]]
+                            </a>
+                        </td>
+                        <td th:text="${care.care_detail}"></td>
+                        <td th:text="${care.care_price}"></td>
+                        <td>
+                            <button type="button" th:attr="onclick='location.href=\'/care/careModify?care_num=' + ${care.care_num} + '\''" class="btn btn-warning">수정</button>
+                        </td>
+                        <td>
+                            <form action="/care/careDelete" method="post" onsubmit="return confirm('정말 삭제하시겠습니까?');">
+                                <input type="hidden" name="id" th:value="${care.care_num}">
+                                <button type="submit" class="btn btn-danger">삭제</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="row mt-3" th:if="${isSearch}">
+            <th:block th:if="${pageResponseDTO != null and pageResponseDTO.dtoList != null and !#lists.isEmpty(pageResponseDTO.dtoList)}">
+                <div class="row">
+                    <div class="col-12">
+                        <nav aria-label="Page navigation example">
+                            <ul class="pagination justify-content-center">
+                                <th:block th:if="${pageResponseDTO.prev}">
+                                    <li class="page-item"><a class="page-link" th:href="@{/care/careList(page=${pageResponseDTO.start-1}, size=${pageResponseDTO.size}, sortField=${sortField}, sortDir=${sortDir}, searchType=${searchType}, searchKeyword=${searchKeyword})}">이전</a></li>
+                                </th:block>
+
+                                <th:block th:each="num: ${#numbers.sequence(pageResponseDTO.start,pageResponseDTO.end)}">
+                                    <li class="page-item">
+                                        <a class="page-link" th:href="@{/care/careList(page=${num}, size=${pageResponseDTO.size}, sortField=${sortField}, sortDir=${sortDir}, searchType=${searchType}, searchKeyword=${searchKeyword})}">[[${num}]]</a>
+                                    </li>
+                                </th:block>
+
+                                <th:block th:if="${pageResponseDTO.next}">
+                                    <li class="page-item"><a class="page-link" th:href="@{/care/careList(page=${pageResponseDTO.end+1}, size=${pageResponseDTO.size}, sortField=${sortField}, sortDir=${sortDir}, searchType=${searchType}, searchKeyword=${searchKeyword})}">다음</a></li>
+                                </th:block>
+                            </ul>
+                        </nav>
+                    </div>
+                </div>
+            </th:block>
+        </div>
+    </div>
+    <div th:if="${!isSearch}">
+        <div class="row mt-3">
+            <div class="col">
+                <table class="table table-striped table-hover">
+                    <thead>
+                    <tr class="text-center text-black fw-bold">
+                        <td>룸 케어 번호</td>
+                        <td>룸 케어 이름</td>
+                        <td>룸 케어 상세</td>
+                        <td>
+                            <a th:href="@{/care/careList(page=1, size=${pageResponseDTO.size}, sortField='care_price', sortDir=${sortDir == 'asc' ? 'desc' : 'asc'})}">
+                                룸 케어 가격
+                                <span th:if="${sortField == 'care_price'}" th:text="${sortDir == 'asc' ? '▲' : '▼'}"></span>
+                            </a>
+                        </td>
+                        <td>수정</td>
+                        <td>삭제</td>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${pageResponseDTO == null or pageResponseDTO.dtoList == null or #lists.isEmpty(pageResponseDTO.dtoList)}" class="text-center">
+                        <td colspan="11">등록된 룸 케어가 없습니다.</td>
+                    </tr>
+                    <tr th:if="${pageResponseDTO != null}" th:each="careDTO : ${pageResponseDTO.dtoList}" class="text-center">
+                        <td th:text="${careDTO.care_num}"></td>
+                        <td>
+                            <a th:href="@{/care/careRead(care_num=${careDTO.care_num})}">
+                                [[${careDTO.care_name}]]
+                            </a>
+                        </td>
+                        <td th:text="${careDTO.care_detail}"></td>
+                        <td th:text="${careDTO.care_price}"></td>
+                        <td>
+                            <button type="button" th:attr="onclick='location.href=\'/care/careModify?care_num=' + ${careDTO.care_num} + '\''" class="btn btn-warning">수정</button>
+                        </td>
+                        <td>
+                            <form action="/care/careDelete" method="post" onsubmit="return confirm('정말 삭제하시겠습니까?');">
+                                <input type="hidden" name="id" th:value="${careDTO.care_num}">
+                                <button type="submit" class="btn btn-danger">삭제</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="row mt-3" th:if="${!isSearch}">
+        <th:block th:if="${pageResponseDTO != null and pageResponseDTO.dtoList != null and !#lists.isEmpty(pageResponseDTO.dtoList)}">
+            <div class="row">
+                <div class="col-12">
+                    <nav aria-label="Page navigation example">
+                        <ul class="pagination justify-content-center">
+                            <th:block th:if="${pageResponseDTO.prev}">
+                                <li class="page-item">
+                                    <a class="page-link" th:href="@{/care/careList(page=${pageResponseDTO.start-1}, size=${pageResponseDTO.size}, sortField=${sortField}, sortDir=${sortDir})}">
+                                        이전
+                                    </a>
+                                </li>
+                            </th:block>
+                            <th:block th:each="num: ${#numbers.sequence(pageResponseDTO.start,pageResponseDTO.end)}">
+                                <li class="page-item">
+                                    <a class="page-link" th:href="@{/care/careList(page=${num}, size=${pageResponseDTO.size}, sortField=${sortField}, sortDir=${sortDir})}">
+                                        [[${num}]]
+                                    </a>
+                                </li>
+                            </th:block>
+                            <th:block th:if="${pageResponseDTO.next}">
+                                <li class="page-item">
+                                    <a class="page-link" th:href="@{/care/careList(page=${pageResponseDTO.end+1}, size=${pageResponseDTO.size}, sortField=${sortField}, sortDir=${sortDir})}">
+                                        다음
+                                    </a>
+                                </li>
+                            </th:block>
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+        </th:block>
+    </div>
+</th:block>
+
+<script th:inline="javascript">
+    document.addEventListener('DOMContentLoaded', () => {
+        const savedQuery = localStorage.getItem('searchQuery');
+        if (savedQuery) {
+            document.getElementById('search-input').value = savedQuery;
+        }
+    });
+    function saveSearchQuery() {
+        const query = document.getElementById('search-input').value;
+        localStorage.setItem('searchQuery', query);
+    }
+</script>
+</body>
+</html>

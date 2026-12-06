@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/adminlayout}">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" href="/assets/img/hotel-solid.png">
+    <title>SmartStay</title>
+</head>
+<body>
+<th:block layout:fragment="content">
+
+    <form action="/care/careModify" method="post" th:object="${careDTO}" enctype="multipart/form-data">
+        <div class="row">
+            <div class="col-6 offset-3">
+                <div class="row">
+                    <input type="hidden" th:field="*{care_num}">
+                    <div class="col-12">
+                        <div class="mb-3 mt-5 text-center">
+                            <h1 th:text="${careDTO.hotelDTO.hotel_name} + ' 룸 케어 수정하기'"></h1>
+                        </div>
+                    </div>
+
+                    <div class="col-12">
+                        <div class="mb-3">
+                            <label for="care_name" class="form-label">룸 케어 이름</label>
+                            <input type="text" class="form-control" th:field="*{care_name}" required id="care_name" >
+                            <p th:if="${#fields.hasErrors('care_name')}" th:errors="*{care_name}" class="fieldError"></p>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="mb-3">
+                            <label for="care_detail"  class="form-label">룸 케어 상세</label>
+                            <input type="text" class="form-control" th:field="*{care_detail}" id="care_detail">
+                            <p th:if="${#fields.hasErrors('care_detail')}" th:errors="*{care_detail}" class="fieldError"></p>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="mb-3">
+                            <label for="care_price" class="form-label">룸 케어 가격</label>
+                            <input type="number" class="form-control" th:field="*{care_price}" id="care_price">
+                            <p th:if="${#fields.hasErrors('care_price')}" th:errors="*{care_price}" class="fieldError"></p>
+                        </div>
+                    </div>
+
+                    <div class="col-12">
+                        <input type="hidden" name="delnumList" id="delnumList">
+                        <div class="mb-3">
+                            <div id="image-list">
+                                <div id="image-main">
+                                    이미지<br>
+                                    <th:block th:each="img : ${careDTO.imageDTOList}">
+                                        <th:block th:if="${img.repimg_yn == 'Y'}">
+                                            <img th:src="${img.thumbnail_url}" alt="Main Image" width="250px">
+                                            <button type="button" th:data-image-id="${img.image_id}" class="btn btn-sm btn-outline-danger delete-image-btn">삭제</button>
+                                        </th:block>
+                                    </th:block>
+                                </div>
+                            </div>
+
+                            <div class="mb-3 imgA">
+                                <label for="formFile" class="form-label">이미지 변경</label>
+                                <input class="form-control imgInput mainimg" id="formFile" accept="image/*" name="multipartFiles" type="file">
+                                <div class="row main imgpreview"></div>
+                                <button type="button" class="bb btn btn-sm btn-secondary" id="removeMainImage" style="display:none;">올리지 않기</button>
+                            </div>
+
+                            <div class="col-12 text-center">
+                                <button type="button" class="btn btn-primary" onclick="location.href='/care/careList'">목록</button>
+                                <button type="submit" class="btn btn-dark">저장</button>
+                                <button type="button" class="btn btn-danger" onclick="if(confirm('정말 삭제하시겠습니까?')) {document.getElementById('deleteForm').submit();}">삭제</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    <form id="deleteForm" action="/care/careDelete" method="post" style="display:none;">
+        <input type="hidden" name="id" th:value="${careDTO.care_num}">
+    </form>
+
+</th:block>
+
+<th:block layout:fragment="script">
+    <script th:inline="javascript">
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const deleteButtons = document.querySelectorAll('.delete-image-btn');
+
+            deleteButtons.forEach(button => {
+                button.addEventListener('click', function () {
+                    const imageId = this.getAttribute('data-image-id');
+
+                    if (!imageId) {
+                        alert('이미지 ID가 유효하지 않습니다.');
+                        return;
+                    }
+
+                    if (confirm('이미지를 삭제하시겠습니까?')) {
+                        fetch(`/room/deleteImage/${imageId}`, {
+                            method: 'DELETE',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            }
+                        })
+                            .then(response => {
+                                if (response.ok) {
+                                    const isMainImage = this.closest('#image-main') !== null;
+
+                                    if (isMainImage) {
+                                        const mainImageContainer = document.getElementById('image-main');
+                                        mainImageContainer.innerHTML = '<p>이미지가 없습니다. 이미지를 추가해 주세요.</p>';
+                                    } else {
+                                        const imageElement = document.getElementById(`image-${imageId}`);
+                                        if (imageElement) {
+                                            imageElement.remove();
+                                        }
+                                    }
+                                    alert('이미지가 성공적으로 삭제되었습니다.');
+                                } else {
+                                    alert('이미지 삭제에 실패했습니다.');
+                                }
+                            })
+                            .catch(error => {
+                                console.error('Error:', error);
+                                alert('오류가 발생했습니다. 다시 시도해주세요.');
+                            });
+                    }
+                });
+            });
+        });
+
+        document.addEventListener("DOMContentLoaded", function() {
+
+            const formFile = document.getElementById('formFile');
+            const removeMainImage = document.getElementById('removeMainImage');
+            const imgPreview = document.querySelector('.imgpreview');
+
+            formFile.addEventListener('change', function(event) {
+                const file = event.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        const img = document.createElement('img');
+                        img.src = e.target.result;
+                        img.alt = file.name;
+                        img.style.width = '350px';
+                        img.style.height = 'auto';
+                        img.style.objectFit = 'cover';
+
+                        imgPreview.innerHTML = '';
+                        imgPreview.appendChild(img);
+
+                        removeMainImage.style.display = 'block';
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+
+            removeMainImage.addEventListener('click', function() {
+                formFile.value = '';
+                imgPreview.innerHTML = '';
+                removeMainImage.style.display = 'none';
+            });
+
+            document.querySelectorAll('.removeImage').forEach(button => {
+                button.addEventListener('click', function () {
+                    const imageId = this.getAttribute('data-id');
+                    if (confirm('이미지를 삭제하시겠습니까?')) {
+                        alert(`Deleting image with ID: ${imageId}`);
+                    }
+                });
+            });
+        });
+    </script>
+</th:block>
+
+</body>
+</html>

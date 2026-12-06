@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/userlayout}">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" href="/assets/img/hotel-solid.png">
+    <title>SmartStay</title>
+    <style layout:fragment="css">
+        /*리뷰 별점 디자인*/
+        .starpoint_wrap{display:inline-block;}
+        .starpoint_box{position:relative;background:url(https://ido-archive.github.io/svc/etc/element/img/sp_star.png) 0 0 no-repeat;font-size:0;}
+        .starpoint_box .starpoint_bg{display:block;position:absolute;top:0;left:0;height:18px;background:url(https://ido-archive.github.io/svc/etc/element/img/sp_star.png) 0 -20px no-repeat;pointer-events:none;}
+        .starpoint_box label {
+            pointer-events: none; /* label에 마우스 이벤트 차단 */
+        }
+        .starpoint_box .label_star{display:inline-block;width:10px;height:10px;box-sizing:border-box;}
+        .starpoint_box .star_radio{opacity:0;width:0;height:0;position:absolute;}
+        .starpoint_box .star_radio:nth-of-type(1):hover ~ .starpoint_bg,
+        .starpoint_box .star_radio:nth-of-type(1):checked ~ .starpoint_bg{width:10%;}
+        .starpoint_box .star_radio:nth-of-type(2):hover ~ .starpoint_bg,
+        .starpoint_box .star_radio:nth-of-type(2):checked ~ .starpoint_bg{width:20%;}
+        .starpoint_box .star_radio:nth-of-type(3):hover ~ .starpoint_bg,
+        .starpoint_box .star_radio:nth-of-type(3):checked ~ .starpoint_bg{width:30%;}
+        .starpoint_box .star_radio:nth-of-type(4):hover ~ .starpoint_bg,
+        .starpoint_box .star_radio:nth-of-type(4):checked ~ .starpoint_bg{width:40%;}
+        .starpoint_box .star_radio:nth-of-type(5):hover ~ .starpoint_bg,
+        .starpoint_box .star_radio:nth-of-type(5):checked ~ .starpoint_bg{width:50%;}
+        .starpoint_box .star_radio:nth-of-type(6):hover ~ .starpoint_bg,
+        .starpoint_box .star_radio:nth-of-type(6):checked ~ .starpoint_bg{width:60%;}
+        .starpoint_box .star_radio:nth-of-type(7):hover ~ .starpoint_bg,
+        .starpoint_box .star_radio:nth-of-type(7):checked ~ .starpoint_bg{width:70%;}
+        .starpoint_box .star_radio:nth-of-type(8):hover ~ .starpoint_bg,
+        .starpoint_box .star_radio:nth-of-type(8):checked ~ .starpoint_bg{width:80%;}
+        .starpoint_box .star_radio:nth-of-type(9):hover ~ .starpoint_bg,
+        .starpoint_box .star_radio:nth-of-type(9):checked ~ .starpoint_bg{width:90%;}
+        .starpoint_box .star_radio:nth-of-type(10):hover ~ .starpoint_bg,
+        .starpoint_box .star_radio:nth-of-type(10):checked ~ .starpoint_bg{width:100%;}
+
+        .blind{position:absolute;clip:rect(0 0 0 0);margin:-1px;width:1px;height: 1px;overflow:hidden;}
+
+        .starpoint_wrap {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /*리뷰 내용 디자인*/
+        .reviewContent {
+            white-space: pre-wrap;  /* 사용자가 입력한 줄 바꿈(\n)을 그대로 유지 */
+            word-wrap: break-word;  /* 긴 단어가 있을 경우 줄 바꿈 */
+            overflow-wrap: break-word;  /* 단어가 너무 길어지면 줄 바꿈 */
+        }
+
+        .short-text {
+            height: 5em;  /* 최대 5줄까지만 표시 (5줄 높이) */
+            overflow: hidden;  /* 넘치는 내용은 숨기기 */
+        }
+
+        .toggleButton {
+            background: none;
+            border: none;
+            color: #9e6de0;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+<th:block layout:fragment="content">
+
+    <div class="container">
+        <div class="row mt-5">
+            <div class="row">
+                <h1 class="text-center fw-bold mt-3">내 리뷰 목록</h1>
+                <div class="col-12 text-end">
+                    <button type="button" class="btn btn-primary"
+                            th:onclick="|location.href='@{/member/userAllMyPage}'|">마이 페이지</button>
+                </div>
+
+                <div class="col-12 mt-3">
+                    <th:block th:each="review :${reviewDTOList}">
+                        <div class="card mb-3 p-3" >
+                            <input type="hidden" th:value="${review.create_by}">
+                            <div class="row">
+                                <div class="col-10">
+                                    <p class="h5" th:text="${review.create_by}"></p>
+                                    <p class="h5" th:text="${review.roomDTO.hotelDTO.hotel_name}">
+                                    <p class="h5" th:text="${review.roomDTO.room_name}">룸 타입</p>
+                                    <div class="review-info d-flex justify-content-between mb-1 starpoint_wrap">
+                                        <!-- 별점 표시 영역 -->
+                                        <div class="starpoint_wrap" th:id="'starpoint_wrap_' + ${review.rev_num}" th:data-score="${review.score}">
+                                            <div class="starpoint_box">
+                                                <label class="label_star" title="0.5"><span class="blind">0.5점</span></label>
+                                                <label class="label_star" title="1"><span class="blind">1점</span></label>
+                                                <label class="label_star" title="1.5"><span class="blind">1.5점</span></label>
+                                                <label class="label_star" title="2"><span class="blind">2점</span></label>
+                                                <label class="label_star" title="2.5"><span class="blind">2.5점</span></label>
+                                                <label class="label_star" title="3"><span class="blind">3점</span></label>
+                                                <label class="label_star" title="3.5"><span class="blind">3.5점</span></label>
+                                                <label class="label_star" title="4"><span class="blind">4점</span></label>
+                                                <label class="label_star" title="4.5"><span class="blind">4.5점</span></label>
+                                                <label class="label_star" title="5"><span class="blind">5점</span></label>
+
+                                                <span class="starpoint_bg"></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-2">
+                                    <div class="d-grid gap-2">
+                                        <button type="button"
+                                                th:onclick="|location.href='@{/review/reviewModify(rev_num=${review.rev_num})}'|"
+                                                class="btn btn-primary">수정
+                                        </button>
+                                        <button type="submit" th:data-revnum="${review.rev_num}" class="btn btn-danger removeBtn">삭제</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="card-body d-flex flex-column align-items-start">
+                                <p class="card-text h5 reviewContent"
+                                   style="white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word;"
+                                   th:text="${review.content}">
+                                </p>
+                                <button class="toggleButton" style="display: none;">>>자세히 보기<<</button>
+                            </div>
+
+                            <!--이미지 ..-->
+                            <div class="row row-cols-1 row-cols-sm-2 row-cols-md-5 g-3 mt-3">
+                                <th:block th:each="img: ${review.imageDTOList}">
+                                    <th:block th:if="${img.repimg_yn == 'N'}">
+                                        <div class="col">
+                                            <img class="img-fluid rounded" th:src="${img.image_url}" alt="이미지" style="width: 100%; height: 200px; object-fit: cover;">
+                                        </div>
+                                    </th:block>
+                                </th:block>
+                            </div>
+
+                            <div class="card" style="position: absolute; bottom: 10px; right: 20px; color: gray; border: none">
+                                <td class="h5" th:text="${review.formattedReg_date}"></td>
+                            </div>
+
+                        </div>
+                    </th:block>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</th:block>
+<script th:inline="javascript" layout:fragment="script">
+
+    //리뷰 삭제
+    $(document).ready(function (){
+        $(".removeBtn").on("click", function () {
+            // 삭제할 리뷰의 rev_num 가져오기
+            let rev_num = $(this).data("revnum");
+            console.log(rev_num)
+            // 삭제 확인 메시지
+            if (confirm("정말 삭제하시겠습니까?")) {
+                // 동적으로 form 생성
+                var form = $("<form>", {
+                    action: "/review/reviewDelete",
+                    method: "post"
+                });
+
+                // rev_num을 hidden input으로 추가
+                $("<input>", {
+                    type: "hidden",
+                    name: "id",
+                    value: rev_num
+                }).appendTo(form);
+
+                // form을 body에 추가하고 제출
+                $("body").append(form);
+                form.submit(); // form 제출
+            }
+        });
+
+    })
+
+    //자세히보기 토글
+    $(document).ready(function () {
+        $(".reviewContent").each(function () {
+            let content = $(this);
+            let button = content.closest(".card").find(".toggleButton");
+
+            // 원래 높이를 측정
+            let originalHeight = content.prop("scrollHeight");
+            let maxHeight = parseInt(content.css("line-height")) * 5; // 5줄 높이 계산
+
+            // 리뷰 내용이 너무 길면 짧게 표시
+            if (originalHeight > maxHeight) {
+                content.addClass("short-text").css("height", maxHeight + "px");
+                button.show(); // 버튼 표시
+            }
+
+            // 버튼 클릭 시, 리뷰 내용 토글
+            button.on("click", function () {
+                if (content.hasClass("short-text")) {
+                    content.removeClass("short-text").css("height", "auto"); // 전체 내용 표시
+                    button.text(">>닫기<<");
+                } else {
+                    content.addClass("short-text").css("height", maxHeight + "px"); // 다시 축소
+                    button.text(">>자세히 보기<<");
+                }
+            });
+        });
+    });
+
+    //별점을 반복해주는
+    document.addEventListener("DOMContentLoaded", function() {
+        // 모든 리뷰의 별점 표시
+        const starWrappers = document.querySelectorAll(".starpoint_wrap");
+
+        starWrappers.forEach(wrapper => {
+            const scoreValue = parseFloat(wrapper.getAttribute("data-score")); // 별점 값 가져오기
+            const starBg = wrapper.querySelector(".starpoint_bg");
+
+            if (!isNaN(scoreValue) && starBg) {
+                const percentage = (scoreValue / 5) * 100; // 별점 값에 따른 백분율 계산
+                starBg.style.width = `${percentage}%`;  // 별점 배경 채우기
+            }
+        });
+    });
+
+
+
+
+</script>
+</body>
+</html>
